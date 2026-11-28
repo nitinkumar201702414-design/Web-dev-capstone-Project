@@ -50,13 +50,32 @@ function createApp() {
     });
   }
 
-  app.get('/api/health', (req, res) => {
+  app.get('/api/health', async (req, res) => {
+    if (process.env.NODE_ENV !== 'test' && process.env.MONGO_URI && mongoose.connection.readyState !== 1) {
+      try {
+        await connectDB();
+      } catch (err) {
+        console.error('Health check DB connection failed:', err.message);
+      }
+    }
     res.json({
       success: true,
       message: 'SpendWise API is running',
       db: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
+  });
+
+  app.use('/api', async (req, res, next) => {
+    if (process.env.NODE_ENV === 'test' || req.path === '/categories') {
+      return next();
+    }
+    try {
+      await connectDB();
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   });
 
   app.use('/api', routes);
@@ -77,9 +96,10 @@ function createApp() {
   return app;
 }
 
+const app = createApp();
+
 if (require.main === module) {
   validateEnv();
-  const app = createApp();
   const port = process.env.PORT || 5000;
 
   connectDB()
@@ -92,4 +112,5 @@ if (require.main === module) {
     });
 }
 
-module.exports = { createApp };
+app.createApp = createApp;
+module.exports = app;
