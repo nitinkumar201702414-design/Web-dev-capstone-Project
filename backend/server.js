@@ -33,7 +33,9 @@ function createApp() {
       origin(origin, callback) {
         if (!origin) return callback(null, true);
         const normalized = origin.replace(/\/+$/, '');
-        if (allowed.includes('*') || allowed.includes(normalized)) {
+        const isVercelOrigin =
+          Boolean(process.env.VERCEL) && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized);
+        if (allowed.includes('*') || allowed.includes(normalized) || isVercelOrigin) {
           return callback(null, true);
         }
         return callback(null, false);
